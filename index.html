@@ -840,12 +840,12 @@ const types=[
 types.push(
  ['锈牙猎犬',.55,1.78,5,.95,.54,'越障扑咬','近身前跳跃一次，减速后优先集火。'],
  ['孢子医师',.91,.85,6,2.4,.61,'孢子输血','每 4 秒治疗附近两名伤员，先击倒背药箱的医师。'],
- ['矿坑掘客',1.13,.95,13,1.9,.61,'钻地突袭','钻地时减伤七成，出土后再用震爆推开。'],
+ ['矿坑掘客',1.13,.95,13,1.9,.61,'钻地突袭','钻地时减伤七成，出土后可被震爆推开。'],
  ['酸液炮手',.95,.82,6,4.1,.65,'双联酸炮','远处连抛两枚酸弹，点选后排优先击杀。'],
  ['战鼓行尸',1.22,.84,9,1.9,.65,'行军鼓点','每 5 秒加速尸群 2 秒，先击倒鼓手。'],
  ['破门铁锤',2.15,.63,34,3.8,.81,'蓄力砸门','贴墙蓄力 1.4 秒，震爆可打断重锤。'],
- ['虫巢宿主',1.16,.86,11,1.85,.65,'破茧分裂','倒下后爬出两只小猎犬，留震爆清理。'],
- ['荒野枪手',.85,.96,20,4.8,.59,'红线狙击','瞄准 1.5 秒后射击，红线出现时用震爆打断。'],
+ ['虫巢宿主',1.16,.86,11,1.85,.65,'破茧分裂','倒下后爬出两只小猎犬，震爆可击退它们。'],
+ ['荒野枪手',.85,.96,20,4.8,.59,'红线狙击','瞄准 1.5 秒后射击，震爆可打断瞄准。'],
  ['磁盾工兵',1.29,.84,10,2.2,.64,'护盾投射','每 5 秒为附近两名同伴补盾，先点杀工兵。'],
  ['杂波行者',1.08,1.02,8,1.7,.61,'无线干扰','每 6 秒使武器停火 0.9 秒，角色自身仍能攻击。'],
  ['暴怒屠夫',2.04,.81,21,2.1,.78,'狂怒追击','半血后移速翻倍、攻速提升，集中火力收尾。'],
@@ -1221,7 +1221,7 @@ if(!data.gear[0]&&!data.gear[secondary]&&time%2<.29){let a=time%2/.29;px(80+112*
 txt('第 '+data.w+' 波',97,741,20,white)
 button(331,737,316,46,shelter()[0]+'  /  '+(ready()?'可进化 ↑':data.base===6?'已满阶':'材料  '+gathered()+'/'+due()),openBase,ready()?gold:navy,18)
 buttons.push({x:54,y:578,w:104,h:185,fn:openBase})
-button(270,805,442,68,resumable?'继续本波   ›':data.w>1?'进入下一波   ›':'开始值守   ›',()=>{if(resumable){resumable=false;mode='play'}else wave()},gold,27)
+button(270,805,442,68,resumable?'继续本波   ›':data.w>1?'进入下一波   ›':'开始值守   ›',()=>{if(resumable){resumable=false;mode='play'}else beginWatch()},gold,27)
 button(270,892,224,48,'队员档案',book,navy,18)
 txt('进入战斗后，可在下方抽奖、分配装备',270,940,16,white,ink,3)}
 const evo=['曳光弹伤害 +30%','交叉双发','连锁六击','寒潮扩散','双倍修复','火力翻倍','贯穿六敌','巨型爆破','全屏落雷','重击推远','暴击翻倍','极速充能','双发速射']
@@ -1523,7 +1523,7 @@ const spoils=[null,
  ['狼牙',12,'全队武器伤害 +4%','#dfc599','0011111/0022221/0002211/0002110/0021100/0211000/1100000']]
 spoils.push(
  ['犬爪',5,'角色攻速 +2%','#dea373','0101010/0202020/0000000/0011100/0112110/1111111/0100010'],
- ['药剂瓶',8,'主动震爆时修复 3 点','#afcd7e','0022200/0010100/0111110/1102011/1122211/1102011/0111110'],
+ ['药剂瓶',8,'自动震爆时修复 3 点','#afcd7e','0022200/0010100/0111110/1102011/1122211/1102011/0111110'],
  ['钻头',7,'对护盾目标增伤 8%','#c7b080','0001000/0011100/0022100/0111220/0221110/1111221/0111110'],
  ['酸液囊',8,'榴弹炮伤害 +5%','#bed26b','0001000/0011000/0011100/0121110/1211111/1111111/0111110'],
  ['战鼓皮',5,'角色伤害 +3%','#cb865c','0111110/1222221/1010101/1101011/1010101/1222221/0111110'],
@@ -1689,7 +1689,7 @@ function bossHUD(){
  bar(56,305,428,7,1-b.signal/1.45,orange)
  if(id===0){for(let a=129;a<b.x-15;a+=26)line([a+9,b.y-21,a,b.y-15,a+9,b.y-9],'#dd783e',4)}
  if(id===2)for(let a=0;a<3;a++)o(58,540+a*38,37,10,null,orange,2)
- if(g.cd<=0)label(270,344,220,34,'释放震爆可打断',gold,17)
+ if(g.cd<=0)label(270,344,220,34,'震爆就绪时自动打断',gold,17)
  }}
  if(g.rally>0)label(270,344,212,34,'尸群加速  '+g.rally.toFixed(1)+' 秒',gold,16)
  if(g.jam>0)label(270,344,253,34,'武器干扰  '+g.jam.toFixed(1)+' 秒',gold,16)
@@ -2384,10 +2384,10 @@ effect(4,m.x,m.y-36,blast?pink:gold,blast?130:26,0,blast?.4:.17)
 for(let u of g.m)if(u===m||blast&&Math.hypot(m.x-u.x,m.y-u.y)<130){hit(u,n);if(blast)u.x+=u.k===4?10:30}
 if(blast)effect(0,m.x-25,m.y-104,gold,'爆破！',0,.66)
 }
-function skill(){
-if(mode!=='play'||g.cd>0||!g.m.length)return
+function autoShock(){
+if(g.cd>0||!g.m.some(m=>m.hp>0&&(m.x<shotRange()||m.signal>0)))return
 if(stacks(8))repair(3*stacks(8));g.cd=shockCD(data.base,data.loot[5]);let blast=(21+3*data.lv)*(1+.1*stacks(3));beep(203,.58,.1);effect(4,53,545,'#dab869',620,0,.56)
-for(let m of g.m){if(m.signal>0){m.signal=0;m.cast=3;if(m.k!==4)m.attack=2;effect(0,m.x,m.y-109,gold,'打断',0,.55)}hit(m,blast*(current(1)?1.25:1));m.x+=(m.k===4?26:65)*(1+.05*stacks(12));m.slow=2.5}}
+for(let m of [...g.m]){if(m.hp<=0)continue;if(m.signal>0){m.signal=0;m.cast=3;if(m.k!==4)m.attack=2;effect(0,m.x,m.y-109,gold,'打断',0,.55)}hit(m,blast*(current(1)?1.25:1));m.x+=(m.k===4?26:65)*(1+.05*stacks(12));m.slow=2.5}}
 function step(dt){
 if(mode!=='play'||g.rest>0)return
 g.clock+=dt;g.shake=Math.max(0,g.shake-dt);if(g.clock-g.lastHit>4)g.combo=0;g.cd=Math.max(g.cd-dt,0);g.delay-=dt;g.heal-=dt;g.jam-=dt;g.rally-=dt
@@ -2396,6 +2396,7 @@ if(data.base>=3&&(g.service-=dt*(current(4)&&!data.n[9]?5/7:1))<=0){g.service=5;
 if(data.n[4]&&g.heal<=0){g.heal=8;let a=g.hp;repair((rank(4)>=6?12:6)+Math.floor((rank(4)-1)*1.5));if(g.hp>a)effect(0,65,534,mint,'+'+(g.hp-a),0,.9)}
 if(g.spawn<g.count&&g.delay<=0)spawn()
 for(let m of [...g.m]){if(m.hp>0)ailments(m,dt);if(mode!=='play')return;if(m.hp>0)think(m,dt);if(mode!=='play')return}
+autoShock();if(mode!=='play')return
 moveMissiles(dt);if(mode!=='play')return
 advanceShots(dt);if(mode!=='play')return
 let pos=positions()
@@ -2465,6 +2466,8 @@ if(m.stun>0)star(m.x+10,y-6,6,gold);if(m===focus)star(m.x,y-11,10,gold,ink)}
 drawHostiles();for(let q of g.shots)showShot(q);for(let q of g.contacts)showShot(q);particles();end()
 skyPass(true)
  if(g.tail){let {e,elapsed,age,left}=g.tail;c.save();c.globalAlpha=1-soft(elapsed/1.1);specialLayer(e,g.air,age+elapsed,left-elapsed,0,positions()[0][1]);c.restore()}
+ battleControls()}
+function battleControls(){
  liveWeather()
 let freshKind=g.pool.at(-1)
 if(!g.rest&&freshKind>=7&&data.seen[freshKind]&&g.clock<4&&debut[freshKind]===g.wave&&!g.m.some(m=>m.k===4)){
@@ -2497,9 +2500,9 @@ if(i<5||fauna[i])kid(x,811,stage(rank(i))>=2?.38:.43,i);else gunArt(i,x,792,.76,
 if(isGun(i))px(x-12,807,24,3,holder(i)==null?'#825031':'#3e5943');if(stage(rank(i)))px(x-13,770,26,3,metals[stage(rank(i))]);txt(rank(i)===20?'满':rank(i)+'阶',x,823,13,white,ink,3)
 buttons.push({x,y:801,w:29,h:69,fn:()=>{if(isGun(i)&&holder(i)==null){openArm(i);return}data.boost=i;tell(names[i]+'  ·  伤害提升 50%')}})}
 else txt('?',x,801,25,'#777a70')}
-button(82,891,112,72,'敌情',intel,navy,21)
-button(213,891,122,72,g.cd>0?Math.ceil(g.cd)+' 秒':'震爆',skill,g.cd>0?navy:violet,22)
-button(399,891,212,72,()=>{ticket(-67,0,1);txt('抽一下 ×'+data.tickets,22,0,25)},()=>draw(),data.tickets?gold:'#8c897e')}
+button(111,891,170,72,'敌情',intel,navy,22)
+
+button(365,891,280,72,()=>{ticket(-67,0,1);txt('抽一下 ×'+data.tickets,22,0,25)},()=>draw(),data.tickets?gold:'#8c897e')}
 function panel(h,title){
 buttons=[];box(0,0,540,960,0,'#161814c9');box(28,486-h/2,484,h,30,ink);box(28,480-h/2,484,h,30,'#c8c1ae',ink,5)
 box(38,490-h/2,464,h-20,23,null,'#988f7c',2)
@@ -2620,14 +2623,88 @@ if(mode==='loss'){
  panel(442,'哨站失守')
  txt('抵达第 '+g.wave+' 波   /   击退 '+data.kills+' 只',270,390,24)
  txt('本局结束，角色、装备和建筑随新局重置',270,452,18)
- button(270,536,300,63,'从第 1 波重新开始',()=>{resetRun();wave()},gold,22)
+ button(270,536,300,63,'从第 1 波重新开始',()=>{resetRun();beginWatch()},gold,22)
  button(270,629,212,49,'返回首页',resetRun,navy,18)}
 }
-function render(){buttons=[];c.drawImage(bg,0,0,540,960)
+function paintHorizon(){c.drawImage(bg,0,0,540,960)
 let zone=chapter()%4
 if(zone)box(0,0,540,960,0,['','#99928311','#8f5d331f','#343c3b25'][zone])
 if(zone===1)for(let j=0;j<7;j++)glow(((time*31+j*197)%860)-150,401+j*28,156,'#c9c6b535')
 for(let i=0;i<29;i++){let x=260+295*S(i*43+time*.13),y=450+185*S(i*3+time*.42);px(x,y,3,1,'#f4e2b256')}
+}
+const arrivalDuration=3.15
+function beginWatch(){
+ wave()
+ if(g.wave!==1||matchMedia('(prefers-reduced-motion: reduce)').matches)return
+ mode='arrival';g.arrival=0
+}
+function enterField(){
+ g.transition=2.5;mode='play'
+ if(document.hidden)mode='pause'
+}
+function advanceArrival(d){
+ if(document.hidden)return
+ let t=g.arrival
+ g.air=g.arrival=t+d
+ if(t<1.52&&g.arrival>=1.52)beep(104,.17,.035)
+ if(t<1.85&&g.arrival>=1.85)beep(420,.12,.027)
+ if(g.arrival>=arrivalDuration)enterField()
+}
+function arrival(){
+ const t=g.arrival,pan=soft((t-.12)/1.19),pull=soft((t-2.06)/1.02)
+ const zoom=1+(1.42+.86*pan)*(1-pull),left=286*(1-pan),up=(202+151*pan)*(1-pull)
+ const jump=Math.min(1,Math.max(0,(t-.95)/.57)),land=t-1.52
+ const [x,y,z]=positions()[0],bars=1-soft((t-2.22)/.79)
+ c.save();c.imageSmoothingEnabled=false;c.scale(zoom,zoom);c.translate(-left,-up)
+ paintHorizon();weatherLayer(0,t,false)
+ // A small flock crosses the sun as the camera finds the lookout.
+ c.save();c.globalAlpha=bars;for(let j=0;j<8;j++){
+  let bx=304+j*14-t*(62+j*3),by=348-12*(j%3)-t*(31+j*4)+4*S(j+t*3)
+  let wing=Math.round(3*S(12*t+j*2))
+  px(bx-1,by,3,2,ink)
+  for(let side of [-1,1]){px(bx+side*2-1,by+wing*.5,3,1.5,ink);px(bx+side*4-1,by+wing,2,1.5,ink)}
+ }
+ c.restore();base()
+ let bend=land>=0&&land<.22?.16*S(pi*land/.22):0
+ let footX=x-47*(1-jump),footY=y+56*(1-jump)-40*S(pi*jump)
+ at(footX,footY,1,-.13*S(pi*jump));c.scale(1+bend*.45,1-bend)
+ equipped(0,0,z,0,.97-.57*soft((t-1.56)/.34)-.25*S(pi*jump),0)
+ end()
+ if(land>0&&land<.49){
+  c.save();c.globalAlpha=1-soft(land/.49)
+  for(let j=0;j<16;j++){
+   let a=land*(1+j%3*.4)
+   px(x+(j%2?1:-1)*(4+a*28),y-2-(18+j%5*9)*a+64*a*a,2+j%3,2,j%3?'#dcb272':'#826244')
+  }
+  c.restore()
+ }
+ weatherLayer(0,t,true);c.restore()
+ c.save();c.globalAlpha=bars
+ for(let j=0;j<24;j++){
+  let a=mod(.19*j+.49*t,1)
+  px(mod(j*137-160*t-145*pan,568)-12,775-a*490+13*S(t*3+j),j%5+2,2,j%4?'#fff3bc7d':'#ffa657ed')
+ }
+ px(0,0,540,78,'#171a19');px(0,882,540,78,'#171a19')
+ txt('点按跳过  ›',452,920,17,mint)
+ c.globalAlpha*=soft((t-.8)/.54)
+ let w=78*soft((t-.85)/.65)
+ px(163-w,202,w,3,gold);px(377,202,w,3,gold)
+ txt('荒原  /  07 号哨站',270,202,22,white,ink,5)
+ let dy=20*(1-soft((t-1.13)/.49))
+ c.globalAlpha*=soft((t-1.13)/.39)
+ txt('第 1 波',270,277+dy,67,ink,ink,9)
+ txt('第 1 波',270,272+dy,67,'#eee3c9',ink,5)
+ c.restore()
+ if(t<.38){let h=480*(1-soft(t/.38));px(0,0,540,h,ink);px(0,960-h,540,h,ink)}
+ if(t>2.81){
+  c.save();c.globalAlpha=soft((t-2.81)/.34);battleControls();c.restore()
+ }
+ buttons=[{x:270,y:480,w:540,h:960,fn:enterField}]
+ cv.style.cursor='pointer'
+}
+function render(){buttons=[]
+if(mode==='arrival'){arrival();return}
+paintHorizon()
 if(mode==='home'||mode==='intel'&&intelBack==='home'||mode==='weather'&&wxBack==='home'||mode==='base'&&baseBack==='home'||mode==='evolved'&&celebration.prior==='home'||(mode==='range'||mode==='book'||mode==='pick')&&back==='home')home();else field()
 menus();if(time<until&&!treeOpen&&mode!=='range'){if(mode==='play')label(316,690,354,30,notice,gold,16);else label(270,88,443,45,notice,gold,17)}
 
@@ -2635,11 +2712,12 @@ cv.style.cursor=buttons.some(inside)?'pointer':mode==='play'?'crosshair':'defaul
 function pointer(e){let r=cv.getBoundingClientRect();mx=(e.clientX-r.left)*540/r.width;my=(e.clientY-r.top)*960/r.height}
 cv.onpointermove=pointer;cv.onpointerdown=e=>{pointer(e);audio();let b=buttons.find(inside)
 if(b){beep(508);b.fn();render()}else if(mode==='play')tapEnemy()}
-window.onkeydown=e=>{if(e.repeat)return;audio();if(e.code==='Space')skill()
+window.onkeydown=e=>{if(e.repeat)return;audio();if(mode==='arrival'){if(['Space','Enter','Escape'].includes(e.code)){enterField();render()}return}
 if(e.key==='Escape'){if(treeOpen)treeOpen=false;else if(mode==='pace')mode=paceBack;else if(mode==='loot')mode=lootBack;else if(mode==='intel')mode=intelBack;else if(mode==='weather')mode=wxBack;else if(mode==='base'){if(payment)payment=null;else mode=baseBack}else if(mode==='arm'||mode==='boost')mode='play';else if(mode==='play')mode='pause';else if(mode==='pause')mode='play';else if(mode==='range')mode='book';else if(['pick','book'].includes(mode))mode=back}render()}
 document.onvisibilitychange=()=>{if(document.hidden){if(mode==='play')mode='pause';music.pause()}else if(ac)audio()}
 let last=performance.now()
 function frame(now){let elapsed=(now-last)/1000,d=Math.min(.1,elapsed);last=now;time+=d
+if(mode==='arrival'){advanceArrival(d);render();requestAnimationFrame(frame);return}
 if(mode==='play'){
  g.air+=d;g.transition+=d
  g.night=Math.max(0,Math.min(1,g.night+(current(5)?d/2:-d/1.65)))
