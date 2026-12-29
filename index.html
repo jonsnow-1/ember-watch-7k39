@@ -1207,7 +1207,7 @@ function platforms(h,x,y,z){
 function home(){
 let report=forecast(data.w)
 button(270,259,209,40,'感染者档案   ›',intel,navy,17)
-button(314,45,252,43,weather[report.sky][0]+'  /  '+incidents[report.event][0]+'  ›',()=>openWeather(report.sky),navy,17)
+button(314,45,252,43,weather[report.sky][0]+'  /  '+(incidents[report.event]?.[0]??'平静')+'  ›',()=>openWeather(report.sky),navy,17)
 txt('哨兵  /  LV.'+data.lv,91,45,18,white);soundButton(491,47)
 txt('余烬哨站',270,145,92,ink,ink,4)
 txt('余烬哨站',270,139,92,'#e4dbc4',ink,2)
@@ -1591,11 +1591,11 @@ function beep(f,d=.09,v=.04){if(!ac||data.mute)return;let a=ac.createOscillator(
 let mode='home',g,fx=[],focus=null,back,card=0,notice='',until=0,flip=0
 function tell(s){notice=s;until=time+2.2}
 const maxHp=()=>hpAt(data.base,data.loot[2]),need=()=>Math.round(1.44*(12+4*data.lv+Math.floor(.22*data.lv**2))),chapter=()=>Math.floor((data.w-1)/5)
-function waveSize(w){return Math.min(17+3*w,72)}
+function waveSize(w){return Math.round(1.3*Math.min(17+3*w,72))}
 function wave(){
 resumable=false;until=0
 let w=data.w;mode='play';focus=null;fx=[]
-g={air:0,transition:0,previousSky:-1,night:0,linkAt:{},rest:0,guard:0,envLoss:0,envCap:Math.floor(maxHp()*.16),...invasion(w,waveSize(w)),loot:Array(spoils.length).fill(0),down:0,missiles:[],rally:0,jam:0,service:5,quake:9,rock:7,shots:[],contacts:[],hp:maxHp(),wave:w,count:waveSize(w),spawn:0,m:[],clock:0,delay:.35,heal:8,cd:0,fire:Array(17).fill(0),aim:Array(17).fill(.4),hits:0,combo:0,tapped:-1,lastHit:-10,shake:0,...forecast(w),started:false,ends:0,pulse:0,hailAt:4}
+g={air:0,transition:0,previousSky:-1,night:0,linkAt:{},rest:0,gifts:[],envLoss:0,envCap:Math.floor(maxHp()*.16),...invasion(w,waveSize(w)),loot:Array(spoils.length).fill(0),down:0,missiles:[],rally:0,jam:0,service:5,quake:9,rock:7,shots:[],contacts:[],hp:maxHp(),wave:w,count:waveSize(w),spawn:0,m:[],clock:0,delay:.35,heal:8,cd:0,fire:Array(17).fill(0),aim:Array(17).fill(.4),hits:0,combo:0,tapped:-1,lastHit:-10,shake:0,...forecast(w),started:false,ends:0,pulse:0,hailAt:4}
 }
 function pressure(w){return Math.max(0,w-5)}
 function bossScale(w){return Math.max(.59,1-.012*pressure(w))}
@@ -1612,14 +1612,15 @@ function makeFoe(k,x=565){
 function spawn(){
 let w=g.wave,i=++g.spawn
 let k=w<6?(i===g.count&&w===5?4:g.line[i-1]??(current(5)&&R()<.24?6:w>=5&&i%8===3?5:w>=4&&i%9===6?3:w>=3&&i%6===4?2:w>=2&&i%4===2?1:0)):g.line[i-1]??(current(5)&&R()<.24?6:R()<Math.max(.25,.55-pressure(w)*.01)?0:g.pool[Math.floor(R()*g.pool.length)])
-makeFoe(k)
-g.delay=w>=2&&i%5!==0?.23:Math.max(1.2,5.8-.28*w)*(.82+R()*.36);if(w===1)g.delay=.88}
-function hurt(n){
- let d=Math.max(1,Math.round(n*threat(g.wave)*(1-(shelter()[5]+stacks(15))/100)*(current(1)?1.25:1)))
- if(g.guard>0){
- let blocked=Math.min(d,g.guard);d-=blocked;g.guard-=blocked
- effect(0,115,531,sky,'护盾 −'+blocked,0,.45);if(!d)return
+const foe=makeFoe(k)
+if(k===4&&!quietMotion.matches){
+ mode='chiefEntry';g.introTime=0;g.chief=foe;beep(83,.29,.045)
 }
+// Alternate packs of six and seven to preserve the wave cadence.
+g.delay=w===1?.67:i%13===6||i%13===0?Math.max(1.2,5.8-.28*w)*(.82+R()*.36):.17
+}
+function hurt(n){
+ let d=Math.max(1,Math.round(n*threat(g.wave)*(1-(shelter()[5]+stacks(15))/100)))
 g.hp=Math.max(0,g.hp-d);g.hits++;g.shake=.07;effect(0,79,565,pink,'−'+d,0,.6);beep(108,.15)
  if(!g.hp)mode='loss'}
 function hostile(m,damage,delay=0,fire=false){
@@ -1677,6 +1678,135 @@ function drawHostiles(){
  o(72,572,20,7,null,q.fire?orange:'#c3db6e',2)
  glow(x,y,20,q.fire?'#ff7447aa':'#b7d56cad');px(x-6,y-6,12,12,ink);px(x-4,y-4,8,8,q.fire?orange:'#c3db6e')}
 }
+const chiefDuration=2.65
+function finishChief(){
+ g.chief=null;mode=document.hidden?'pause':'play'
+}
+function chiefScene(){
+ const t=g.introTime,id=g.chief.boss,[name,skill,,tone]=bosses[id]
+ const fade=soft(t/.25)*soft((chiefDuration-t)/.35),enter=soft((t-.08)/.72)
+ const burst=soft((t-.61)/.27),trail=soft((t-.7)/1.35)
+ const floor=613,z=2.46
+ let x=341+(1-enter)*251,y=floor
+ if(id===0)x=321+283*(1-soft((t-.23)/.56))
+ if(id===1)x=337+(1-enter)*182
+ if(id===2){x=344;y-=338*(1-soft((t-.17)/.65))}
+ if(id===3)x=354+Math.round((1-enter)*52)*4
+ if(id===4){x=334;y+=267*(1-enter)}
+ if(id===5)x=340+Math.round((1-enter)*S(41*t)*10)*8
+ c.save();c.globalAlpha=fade
+ px(0,0,540,960,'#101413bf')
+ const aperture=214*soft(t/.32)
+ c.beginPath();c.rect(0,458-aperture,540,aperture*2);c.clip()
+ px(0,244,540,428,'#171c1b')
+ c.save();c.globalAlpha*=.34;c.drawImage(bg,0,526,1080,856,0,244,540,428);c.restore()
+ glow(346,470,230,tone+'79')
+ for(let j=0;j<58;j++)px(mod(j*43-38*t,553),260+mod(j*73-24*t,345),j%5+2,2,tone+'90')
+ px(0,floor,540,59,'#191c19')
+ for(let j=0;j<44;j++)px(j*157%540,615+j*37%44,5+j%27,2,'#49473b')
+ for(let side of [245,662]){
+  px(0,side,540,2,tone)
+  for(let j=0;j<24;j++){let a=j*24+mod(t*26,24)-27;line([a,side+8,a+7,side+2],tone,5)}
+ }
+ c.save();c.beginPath();c.rect(0,256,540,361);c.clip()
+ if(id===0){
+  // A ram smashes the barricade into separate plates.
+  for(let j=0;j<15;j++){
+   let v=Math.max(0,t-.61),dx=164+j%3*25-v*(90+j*15)
+   let dy=591-25*(j/3|0)-v*(150+j%5*60)+365*v*v
+   at(dx,dy,1,-v*(1+j%4));box(-12,-12,24,24,1,'#6e553e',ink,2);px(-10,-9,19,3,'#b09870');end()
+  }
+  for(let j=0;j<32;j++)px(x+27+mod(j*52+t*720,288),440+j*41%169,22+j%7*12,3,tone+'99')
+ }else if(id===1){
+  for(let j=0;j<2;j++){
+   let u=soft((t-.62-j*.22)/.75)
+   c.save();c.globalAlpha*=u*.69
+   zombie(595-u*(j?138:399),602,1.27,1,t*2+j);c.restore()
+  }
+ }else if(id===2){
+  for(let j=0;j<3;j++){
+   let u=mod((t-.08*j)*.74,1),bx=418-390*u,by=431-171*S(pi*u)+138*u+j*28
+   for(let h=1;h<10;h++)px(bx+6*h,by+5*h*C(pi*u)-h*2,13-h,12-h,'#eb742796')
+   glow(bx,by,44,'#fb8726ae');px(bx-6,by-6,14,14,orange);px(bx-4,by-3,8,8,'#ffe698')
+  }
+ }else if(id===3){
+  for(let j=0;j<5;j++){
+   let u=soft((t-.26-.12*j)/.55),a=199+42*j
+   box(a,620-276*u,38,290,1,'#394b51',ink,3);px(a+4,623-276*u,30,4,tone)
+   for(let k=0;k<5;k++)px(a+5,644-276*u+k*44,28,3,'#617379')
+  }
+ }else if(id===4){
+  for(let j=0;j<46;j++){
+   let u=mod(j*.391+t*.61,1),a=j*17+t*2,bx=221+C(a)*322*(1-u),by=400+(1-u)*(176+S(a)*135)
+   glow(bx,by,21,tone+'86');px(bx-3,by-3,6,6,tone);px(bx-1,by-1,2,2,white)
+  }
+ }else{
+  for(let j=0;j<16;j++){
+   let a=mod(j*127+t*191,540),b=278+19*j
+   px(a,b,92,3,tone+'60');px(a-140,b+7,28,2,tone+'85')
+  }
+ }
+ o(x,611,117,11,'#0e1112ab')
+ c.save()
+ if(id===5)c.globalAlpha*=enter
+ zombie(x,y,z,4,t<.83?t*1.62:.92+t*.31,false,{boss:id,signal:t>.65&&t<1.21?1:0,swipe:id===0&&t>.53&&t<1.18?1:0})
+ c.restore()
+ if(id===0||id===2){
+  let v=Math.max(0,t-(id===0?.65:.77))
+  if(v>0&&v<1.16){
+   c.save();c.globalAlpha*=1-soft(v/1.16)
+   for(let j=0;j<46;j++){
+    let bx=276+(j%2?1:-1)*(32+j%5*17+v*(49+j*6)),by=603-v*(89+j%9*27)+v*v*259
+    px(bx,by,5+j%8,4+j%4,j%3?tone:'#c9b48c')
+   }
+   o(300,604,50+v*236,6+v*26,null,tone,4);c.restore()
+  }
+ }else if(id===1){
+  for(let j=0;j<4;j++){
+   let u=mod(t*1.3+j/4,1)
+   c.save();c.globalAlpha*=burst*(1-u)
+   c.beginPath();c.arc(x-119,y-162,11+u*168,pi*.79,pi*1.21);c.strokeStyle=tone;c.lineWidth=5;c.stroke();c.restore()
+  }
+ }else if(id===3){
+  for(let j=0;j<4;j++){
+   let v=soft((t-.62-.12*j)/.31),a=167-j*18
+   line([a+12,337+121*(1-v),a,365+94*(1-v),a,539-80*(1-v),a+12,563-104*(1-v)],tone,4)
+  }
+  px(x-157,445+mod(t*144,113),75,4,'#e5ffff')
+ }else if(id===4){
+  glow(x-118,y-211,65+12*S(t*11),tone+'bd')
+  for(let j=0;j<9;j++){
+   let v=mod(j*.37+t*.71,1)
+   star(x-118+S(j*31+t*3)*45*v,y-210-121*v,3+j%4,tone)
+  }
+ }else if(id===5){
+  for(let j=0;j<3;j++){
+   let u=mod(t*1.25+j/3,1)
+   c.save();c.globalAlpha*=burst*(1-u);o(x,y-110,15+u*317,10+u*152,null,tone,4);c.restore()
+  }
+  for(let j of [-1,1]){
+   let bx=x+j*79,by=y-269
+   glow(bx,by,42,tone+'ac')
+   for(let n=0;n<9;n++)line([bx+j*n*13,by+S(n*11+Math.floor(t*14))*13,bx+j*(n+1)*13,by+S((n+1)*11+Math.floor(t*14))*13],tone,2)
+  }
+ }
+ c.restore()
+ // Left-aligned stencil, with space for the boss weapon.
+ c.save();c.globalAlpha*=soft((t-.25)/.41)
+ let dx=22*(1-enter)
+ at(-dx,0)
+ px(18,280,172,32,ink);px(18,280,5,32,tone)
+ txt('第 '+g.wave+' 波   /   首领',106,296,18,tone)
+ c.textAlign='left';c.font='900 40px "Microsoft YaHei",sans-serif';c.lineWidth=6;c.strokeStyle=ink;c.fillStyle='#eee2c9'
+ c.strokeText(name,19,359);c.fillText(name,19,359)
+ px(20,391,155*burst,3,tone)
+ c.globalAlpha*=burst;txt(skill,83,424,24,tone,ink,5)
+ end();c.restore()
+ txt('点按跳过  ›',449,638,17,mint)
+ c.restore()
+ buttons=[{x:270,y:480,w:540,h:960,fn:finishChief}];cv.style.cursor='pointer'
+}
+
 function bossHUD(){
  let b=g.m.find(m=>m.k===4&&m.hp>0)
  if(b){
@@ -1695,6 +1825,13 @@ function bossHUD(){
  if(g.jam>0)label(270,344,253,34,'武器干扰  '+g.jam.toFixed(1)+' 秒',gold,16)
 }
 function effect(k,x,y,col,a=0,b=0,d=.25){fx.push({k,x,y,col,a,b,l:d,d})}
+const fortuneChance=.001
+function rollFortune(roll=R()){
+ if(roll>=fortuneChance)return
+ data.tickets+=3
+ g.gifts.push({at:g.air,offset:g.gifts.length%3*86})
+ beep(610,.4);effect(0,248,468,gold,'天降洪福  ·  招募券 +3',0,1.45)
+}
 function hit(m,n){
 if(m.hp<=0)return
 n=m.burrow>0?Math.max(1,Math.round(n*.3)):Math.round(n)
@@ -1703,11 +1840,10 @@ if(m.shield>0){let blocked=Math.min(n,m.shield);m.shield-=blocked;n-=blocked
 m.hp-=n;m.hit=.065;effect(0,m.x,m.y-68*m.z,white,n,0,.45)
 if(m.hp<=0){
 if(m.k===13)pack(m)
-g.down++;data.kills++;if(!m.pup){salvage(m);weaponDrop(m)}data.xp+=m.add?0:m.k===4?4:1
+g.down++;data.kills++;rollFortune();if(!m.pup){salvage(m);weaponDrop(m)}data.xp+=m.add?0:m.k===4?4:1
 for(let i=0;i<7;i++)effect(1,m.x,m.y-30,color[1+i],R()*130-65,-R()*145,.56)
 let t=0
-if(data.kills===3){g.bonusTicket=true;t++}
-else if(g.wave>1&&!m.add&&!g.bonusTicket&&R()<.013){g.bonusTicket=true;t++}
+if(g.wave>1&&!m.add&&!g.bonusTicket&&R()<.013){g.bonusTicket=true;t++}
 if(data.xp>=need()){data.xp-=need();data.lv++;g.hp=Math.min(maxHp(),g.hp+15);t++;tell('升到 Lv.'+data.lv+'  ·  获得抽奖券和修复');if(data.lv<=20)promote(0,true)}
 if(t){data.tickets+=t;effect(2,m.x,m.y-38,gold,t,0,1.05);beep(920,.18)}
 }}
@@ -1768,7 +1904,7 @@ function repair(n,full=false){
  g.hp=Math.min(maxHp(),g.hp+n)}
 function quake(small=false){
 if(current(2)){g.ends=g.clock;g.drained=true;effect(0,316,560,mint,'地震疏洪',0,1.05)}
-let amount=(1+.25*stacks(22))*((small?5:16)+data.lv*(small?1:3))*(current(1)?1.25:1)
+let amount=(1+.25*stacks(22))*((small?5:16)+data.lv*(small?1:3))
 for(let m of g.m)if(m.hp>0){m.stun=Math.max(m.stun||0,small?.32:1.25);hit(m,amount)}
 effect(4,69,632,'#c3a67b',520,0,.45);g.shake=small?.14:.35
 if(!small){beep(76,.43,.075);effect(0,235,610,gold,'地震',0,.86)}}
@@ -1782,20 +1918,20 @@ const weather=[
  ['顺风','全队攻速 +15%，索敌距离增加 45','双持时，两把武器射速额外 +15%',0,'攻速 +15%']]
 const incidents=[
  ['陨石','每 9 秒基地最多 −25，敌人损血 12%，首领 3%','提前预警，哨站陨石伤害降低 60%',10,'全场落石'],
- ['天降洪福','修复 12% 耐久，溢出转盾，双方伤害 +25% 持续 7 秒','鼓舞延长增伤时间至 10 秒',4,'双方增伤'],
+ ['天降洪福','每次击杀独立判定，掉落概率 0.1%','每张券可抽一次，从三张卡中选一张',null,'招募券 ×3'],
  ['洪水','敌速 −30%，每 3 秒基地最多 −12，持续 9 秒','地震立即疏洪，停止后续冲击',3,'敌速 −30%'],
  ['干旱','敌我攻速 −20%，自动修复量 −40%','延后 8 秒触发，免疫维修惩罚',11,'双方攻速↓'],
  ['潮湿','双方攻速 −15%，基地维修间隔变为 7 秒','免疫潮湿的攻速与维修惩罚',9,'双方攻速↓'],
  ['黑夜','射程 −70，敌速 +8% 不叠逆风','双持抵消黑夜的射程惩罚，射程最低 335',0,'视野受限']]
-const rules=['第 5 秒且已出现至少 3 名敌人','累计击退 3 名本波敌人后触发','雨天满 5 秒，水流每次削去敌人 6% 生命上限','炎热满 5 秒，有野鸭时延至第 13 秒','冰雹或下雪持续 4 秒后触发','第 2 波起，每隔 5 波，刷新四分之一后入夜']
+const rules=['第 5 秒且已出现至少 3 名敌人','所有波次均有机会掉落，同一波可多次获得','雨天满 5 秒，水流每次削去敌人 6% 生命上限','炎热满 5 秒，有野鸭时延至第 13 秒','冰雹或下雪持续 4 秒后触发','第 2 波起，每隔 5 波，刷新四分之一后入夜']
 const records=[...weather,...incidents]
 const hasLink=k=>k===0?dual():k===1?holder(12)===1:!!data.n[k]
 function forecast(w){
  let sky=[0,3,1,2,5,4,6][(w-1)%7]
- let event=w%5===2?5:w%5===0?0:sky===1?2:sky===2?3:sky===4||sky===5?4:1
+ let event=w%5===2?5:w%5===0?0:sky===1?2:sky===2?3:sky===4||sky===5?4:-1
  return {sky,event}}
 function eta(e){return e===3&&data.n[11]?13:e===4?4:5}
-function trigger(e){return e===1?g.down>=3:e===5?g.spawn>=Math.ceil(g.count/4):g.clock>=eta(e)&&(e!==0||g.spawn>=3)}
+function trigger(e){return e>=0&&e!==1&&(e===5?g.spawn>=Math.ceil(g.count/4):g.clock>=eta(e)&&(e!==0||g.spawn>=3))}
 function current(e){return g.event===e&&g.started&&g.clock<g.ends}
 function shotRange(){return Math.max(335,(g.sky===6?450:g.sky===3&&!hasLink(1)?345:405)-(current(5)&&!dual()?(data.base>=3?35:70):0))}
 function foeSpeed(){return [1,.82,1,1.13,1,.75,1][g.sky]*(current(2)?.7:1)*(current(5)&&g.sky!==3?1.08:1)}
@@ -1808,7 +1944,7 @@ function fireRate(owner,i){
 function weatherDamage(owner,i){
  let f=g.sky===0?1.1:g.sky===1&&i===8?1.3:g.sky===2&&i===7?1.25:1
  if(g.sky===0&&owner===0&&dual()&&isGun(i))f*=1.1
- return f*(current(1)?1.25:1)}
+ return f}
 const resist=b=>Math.min(85,b*6+8*stacks(21))
 function envDamage(n,level=data.base){return Math.max(1,Math.round(n*(1-resist(level)/100)))}
 function strike(amount,text){
@@ -1822,12 +1958,8 @@ function strike(amount,text){
 function climate(dt){
  let t=g.clock,e=g.event
  if(!g.started&&trigger(e)){
-  g.started=true;g.began=t;g.ends=t+[Infinity,data.n[4]?10:7,9,Infinity,Infinity,Infinity][e]
-  g.pulse=t;g.extended=e===1&&!!data.n[4]
-  if(e===1){
-   let supply=Math.ceil(maxHp()*.12),before=g.hp
-   repair(supply);g.guard=supply-(g.hp-before)
-   beep(610,.4);effect(0,110,485,gold,'修复 +'+(g.hp-before)+'  护盾 +'+g.guard,0,1.1)}
+  g.started=true;g.began=t;g.ends=t+[Infinity,0,9,Infinity,Infinity,Infinity][e]
+  g.pulse=t
   if(e===2)g.pulse=t+2
   if(e===5){beep(80,.55);tell(data.seen[6]?"黑夜降临 · 狼人丧尸出没":"黑夜降临")}
   if(e===3||e===4)beep(175,.27)
@@ -1841,7 +1973,6 @@ function climate(dt){
 function timeInfo(){
  let t=g.clock
  if(!g.started&&g.event===5)return g.spawn+'/'+Math.ceil(g.count/4)
- if(!g.started&&g.event===1)return g.down+'/3'
  if(!g.started)return Math.max(0,Math.ceil(eta(g.event)-t))+' 秒后'
  if(g.event===0)return '下次 '+Math.ceil(g.pulse-t)+' 秒'
  if(t>=g.ends)return g.drained?'已疏洪':'已结束'
@@ -1894,10 +2025,8 @@ function parachute(age,left,top){
  const y=start+(563-start)*(u+.08*S(2*pi*u)/pi)-bounce
  const fold=soft(land/.62),spread=.52+.48*soft(age/.34)
  c.save();c.globalAlpha*=soft(left/.8)*soft(age/.22)
- // The beacon lights up on the third kill, independently of the crate's flight.
  let pulse=soft(age/.28)
  c.save();c.globalAlpha*=pulse
- for(let j=0;j<2;j++)o(53,top+38,52+j*6+2*S(age*3),77+j*5,null,'#fad47958',2)
  c.globalAlpha*=soft((y-240)/310)
  o(x,580,13+15*u,5,'#191b1999')
  o(205,580,31+5*S(age*4),8,null,'#f2d38999',1.5)
@@ -1927,11 +2056,15 @@ function parachute(age,left,top){
  box(-21,-14,42,30,1,'#88633f',ink,3)
  px(-18,-11,36,22,'#b1824d');px(-16,1,32,2,'#785136')
  for(let j of [-15,12])px(j,-13,4,27,'#524b3c')
- px(-4,-8,8,18,white);px(-9,-3,18,8,white)
+ ticket(0,2,.51)
  at(-21,-14,1,-open*.62);box(0,-5,42,8,1,'#ba8a4c',ink,2);px(2,-4,38,2,'#f1cf80');end()
  if(open>0){
   c.globalAlpha*=open
   glow(0,-18,48,'#ffdb78bb')
+  for(let i=-1;i<=1;i++){
+   let v=soft((land-.49-.09*(i+1))/.67)
+   at(i*34*v,-16-v*(i?49:68)+2*S(age*4+i),v*.84,i*.22);ticket(0,0);end()
+  }
   for(let j=0;j<14;j++){let v=mod(land*.72+j*.37,1);px((j*17%29-14)*(1+v)+S(j+land*4)*5,-15-78*v,3,3+3*S(v*pi),gold)}
  }
  end();c.restore()
@@ -1977,7 +2110,7 @@ function weatherMenu(){
  txt('荒原气象台',130,58,28,white)
  txt('第 '+data.w+' 波预报',424,58,17,gold)
  button(149,116,218,51,'天气 · '+weather[report.sky][0],()=>selectWeather(report.sky),navy,18)
- button(391,116,218,51,'事件 · '+incidents[report.event][0],()=>selectWeather(report.event+7),navy,18)
+ button(391,116,218,51,report.event<0?'查看随机掉落':'事件 · '+incidents[report.event][0],()=>selectWeather(report.event<0?8:report.event+7),navy,18)
  let dt=time-wxTime,age=n===7?mod(dt+2,3.55)-2.7:n===8?mod(dt,5.8):mod(dt+1,7)
  at(37,168,.862);c.beginPath();c.rect(0,0,540,304);c.clip();c.translate(0,-396)
  c.drawImage(bg,0,0,540,960)
@@ -1988,11 +2121,15 @@ function weatherMenu(){
  else{specialLayer(n-7,dt,age,n===8?5.8-age:10,-age,positions()[0][1]);if(n===7&&age>=0){glow(57,positions()[0][1],74,'#f88730b8');for(let k=0;k<12;k++)px(48+S(k*7)*age*78,positions()[0][1]-age*124*C(k),6,6,gold)}}
  end()
  if(wxStill&&dt<.52){c.save();c.globalAlpha=1-soft(dt/.52);c.drawImage(wxStill,37,168,466,262);c.restore()}
- txt(r[0]+'   /   '+(n<7?'全波生效':'特殊事件'),270,463,23,gold)
+ txt(r[0]+'   /   '+(n<7?'全波生效':n===8?'随机掉落':'特殊事件'),270,463,23,gold)
  txt(r[1],270,501,r[1].length>25?15:17,white)
  box(38,529,464,96,3,'#191e1b','#5c6153',1)
+ if(n===8){
+  ticket(79,576,1.23);txt('天降洪福  ·  招募券 ×3',303,556,19,gold)
+ }else{
  kid(80,608,.87,owner,0)
  txt(names[owner]+'  ·  '+talents[owner].split(' · ')[0]+'    '+(ok?'已就绪':!data.n[owner]?'未招募':owner===0?'需双持':'需装备手枪'),303,556,18,ok?gold:mint)
+ }
  txt(r[2],303,593,16,white)
  for(let j=0;j<13;j++){
   let x=j<8?98+j%4*115:82+(j-8)*94,y=669+Math.floor(Math.min(8,j)/4)*57
@@ -2026,11 +2163,11 @@ function blendHeader(){
 }
 function startNextWave(){
  if(mode!=='play'||!(g.rest>0))return
- let {air,sky,night,tail,aim,shake}=g
+ let {air,sky,night,tail,aim,shake,gifts}=g
  let headerAt=rememberHeader(),lastZone=chapter()%4,drifting=fx
  data.w=g.wave+1
  wave()
- Object.assign(g,{air,previousSky:sky,night,tail,aim,shake,headerAt,lastZone})
+ Object.assign(g,{air,previousSky:sky,night,tail,aim,shake,gifts,headerAt,lastZone})
  fx=drifting
  // Ignore a second tap where the countdown button changes into the weather control.
  g.weatherReady=g.air+.45
@@ -2044,14 +2181,14 @@ function liveWeather(){
   let sec=Math.ceil(g.rest),w=g.wave+1,report=forecast(w)
   box(15,182,510,68,4,'#151a18ee','#88836a',2)
   txt('第 '+w+' 波  ·  '+waveSize(w)+' 只',123,200,18,white)
-  txt(weather[report.sky][0]+' / '+incidents[report.event][0],123,226,15,mint)
+  txt(weather[report.sky][0]+' / '+(incidents[report.event]?.[0]??'平静'),123,226,15,mint)
   px(222,194,1,38,'#696b61')
   txt(sec+' 秒',287,214,25,sec<=3?'#ff9568':gold)
   button(433,211,150,43,'提前开战  ›',startNextWave,gold,19)
   px(20,243,500*g.rest/13,3,gold);c.restore();return
  }
- let e=g.event,s=g.sky,t=g.clock,r=incidents[e],a=weather[s],active=current(e),link=hasLink(r[3])
- let ahead=g.started?g.pulse-t:e===1?(3-g.down)*.9:eta(e)-t
+ let e=g.event,s=g.sky,t=g.clock,r=incidents[e]??['平静','','',null,'无灾害'],a=weather[s],active=current(e),link=hasLink(r[3])
+ let ahead=g.started?g.pulse-t:eta(e)-t
  if(e!==1||g.started){
   c.save();if(e===3||e===4)c.globalAlpha*=g.started?soft((t-g.began)/1.3):0
   specialLayer(e,t,g.started?t-g.began:t-eta(e),g.started?g.ends-t:Infinity,ahead,positions()[0][1])
@@ -2061,11 +2198,9 @@ function liveWeather(){
  if(e===3&&active)note=data.n[11]?'维修正常':'维修 −40%'
  if(e===4&&active&&!link&&data.base>=3)note='维修 7 秒'
  if(e===5&&active&&!link)note='射程 −'+((s===6?450:s===3&&!hasLink(1)?345:405)-shotRange())
- if(e===1&&g.guard)note='护盾 '+g.guard
  if((e===0||e===2)&&active)note=g.envLoss>=g.envCap?'防灾上限':'基地 −'+Math.min(g.envCap-g.envLoss,envDamage(e===2?12:data.n[10]?10:25))+'/次'
- if(e===1&&active&&!g.extended&&!g.guard)note='双方 +25%'
  let friendly=link&&!(e===3&&active)
- if(g.started&&!active)note=g.guard?'护盾 '+g.guard:g.drained?'大象 · 地震疏洪':'效果已结束'
+ if(g.started&&!active)note=g.drained?'大象 · 地震疏洪':'效果已结束'
  let weatherNote=hasLink(a[3])?['小川 · 双持增强','河马 · 攻速 +10%','野鸭 · 免疫','阿遥 · 射程恢复','陆龟 · 落冰 −2','雪兔 · 免疫','小川 · 双持加速'][s]:a[4]
  c.save()
  if(g.previousSky>=0){
@@ -2075,9 +2210,9 @@ function liveWeather(){
  box(15,182,510,48,4,'#151a18e8','#6f6b57',1.5)
  txt(weatherNote,114,206,16,hasLink(a[3])?gold:white)
  px(208,191,1,30,'#6e7061')
- txt(r[0]+' '+timeInfo(),302,206,16,friendly?gold:'#f4ac7f')
+ txt(e<0?'天气平稳':r[0]+' '+timeInfo(),302,206,16,friendly?gold:'#f4ac7f')
  txt(note,452,206,14,white);c.restore()
- if(!(g.air<g.weatherReady))buttons.push({x:371,y:206,w:313,h:48,fn:()=>openWeather(e+7)},{x:110,y:206,w:192,h:48,fn:()=>openWeather(s)})
+ if(!(g.air<g.weatherReady))buttons.push({x:371,y:206,w:313,h:48,fn:()=>openWeather(e<0?8:e+7)},{x:110,y:206,w:192,h:48,fn:()=>openWeather(s)})
 }
 
 function synergy(i,owner,ev,arr,x,y){
@@ -2411,7 +2546,7 @@ if(g.clock-g.lastHit>4)g.combo=0
 g.lastHit=g.clock
 let blast=++g.combo>=5
 if(blast)g.combo=0
-let n=Math.ceil(dmg(0)*(blast?2.2:.46)*(current(1)?1.25:1))
+let n=Math.ceil(dmg(0)*(blast?2.2:.46))
 beep(blast?185:380+g.combo*75,blast?.32:.073,.06)
 g.shake=blast?.25:.065
 effect(3,72,positions()[0][1]-17,blast?pink:gold,m.x,m.y-36,.17)
@@ -2422,14 +2557,14 @@ if(blast)effect(0,m.x-25,m.y-104,gold,'爆破！',0,.66)
 function autoShock(){
 if(g.cd>0||!g.m.some(m=>m.hp>0&&(m.x<shotRange()||m.signal>0)))return
 if(stacks(8))repair(3*stacks(8));g.cd=shockCD(data.base,data.loot[5]);let blast=(21+3*data.lv)*(1+.1*stacks(3));beep(203,.58,.1);effect(4,53,545,'#dab869',620,0,.56)
-for(let m of [...g.m]){if(m.hp<=0)continue;if(m.signal>0){m.signal=0;m.cast=3;if(m.k!==4)m.attack=2;effect(0,m.x,m.y-109,gold,'打断',0,.55)}hit(m,blast*(current(1)?1.25:1));m.x+=(m.k===4?26:65)*(1+.05*stacks(12));m.slow=2.5}}
+for(let m of [...g.m]){if(m.hp<=0)continue;if(m.signal>0){m.signal=0;m.cast=3;if(m.k!==4)m.attack=2;effect(0,m.x,m.y-109,gold,'打断',0,.55)}hit(m,blast);m.x+=(m.k===4?26:65)*(1+.05*stacks(12));m.slow=2.5}}
 function step(dt){
 if(mode!=='play'||g.rest>0)return
 g.clock+=dt;g.shake=Math.max(0,g.shake-dt);if(g.clock-g.lastHit>4)g.combo=0;g.cd=Math.max(g.cd-dt,0);g.delay-=dt;g.heal-=dt;g.jam-=dt;g.rally-=dt
 climate(dt);if(mode!=='play')return
 if(data.base>=3&&(g.service-=dt*(current(4)&&!data.n[9]?5/7:1))<=0){g.service=5;let a=g.hp;repair(data.base===6?18:8);if(g.hp>a)effect(0,56,579,mint,'+'+(g.hp-a),0,1)}
 if(data.n[4]&&g.heal<=0){g.heal=8;let a=g.hp;repair((rank(4)>=6?12:6)+Math.floor((rank(4)-1)*1.5));if(g.hp>a)effect(0,65,534,mint,'+'+(g.hp-a),0,.9)}
-if(g.spawn<g.count&&g.delay<=0)spawn()
+if(g.spawn<g.count&&g.delay<=0){spawn();if(mode!=='play')return}
 for(let m of [...g.m]){if(m.hp>0)ailments(m,dt);if(mode!=='play')return;if(m.hp>0)think(m,dt);if(mode!=='play')return}
 autoShock();if(mode!=='play')return
 moveMissiles(dt);if(mode!=='play')return
@@ -2524,6 +2659,10 @@ if(m.stun>0)star(m.x+10,y-6,6,gold);if(m===focus)star(m.x,y-11,10,gold,ink)}
 drawHostiles();for(let q of g.shots)showShot(q);for(let q of g.contacts)showShot(q);particles();end()
 skyPass(true)
  if(g.tail){let {e,elapsed,age,left}=g.tail;c.save();c.globalAlpha=1-soft(elapsed/1.1);specialLayer(e,g.air,age+elapsed,left-elapsed,0,positions()[0][1]);c.restore()}
+ for(let v of g.gifts){
+  let age=g.air-v.at
+  at(v.offset,0);parachute(age,5.4-age,0);end()
+ }
  battleControls();blendHeader()}
 function battleControls(){
  liveWeather()
@@ -2541,7 +2680,6 @@ button(254,46,180,42,weather[g.sky][0]+(g.wave%5===0?' · 首领':' · 气象 �
 button(397,47,66,42,data.speed+'×',()=>{data.speed=3-data.speed},navy,19)
 button(479,47,54,42,()=>{for(let i of [-1,1])box(i*6-3,-10,6,20,2,white)},()=>mode='pause',navy)
 txt('建造'+(ready()?'↑':'›'),59,95,17,ready()?gold:white);buttons.push({x:176,y:96,w:315,h:44,fn:openBase});bar(99,82,238,26,g.hp/maxHp(),mint);txt(g.hp+' / '+maxHp(),218,95,16,white,ink,3)
-if(g.guard)bar(99,109,238,8,g.guard/Math.ceil(maxHp()*.12),'#86cdd3')
 txt('击退 '+(g.spawn-g.m.filter(m=>!m.add&&m.hp>0).length)+' / '+g.count,422,96,17,white)
 button(438,157,146,36,'战利品 ×'+totalLoot(data.loot),openLoot,totalLoot(g.loot)?gold:navy,17)
 buttons.push({x:189,y:157,w:321,h:38,fn:showPace})
@@ -2635,12 +2773,12 @@ function pacePanel(){
  let sections=[
  ['经验与进化','经验 '+data.xp+' / '+need()+'    ·    '+(data.lv<20?'小川随等级成长':'小川已满阶'),
  '普通击杀 +1，首领 +4，召唤物无经验','重复抽取提升阶数，进化时选择效果'],
- ['抽奖与建设','第 3 次击杀送首券，升级和守波各得 1 券',
+ ['抽奖与建设','升级和守波各得 1 券，天降洪福得 3 券',
  '第 2 波起击杀掉券率 1.3%，每波至多 1 张','按配方建设，缺料时对应敌人 8 次击杀保底'],
  ['当前难度','常规敌人 '+g.pool.length+' 种   ·   敌方伤害 +'+Math.round((threat(g.wave)-1)*100)+'%',
  '每过 5 波队伍攻击 +5%，敌人逐渐加快进攻','首领抗击退，35 波起使用双技能'],
  ['基地防护',shelter()[0]+'   ·   敌袭减伤 '+(shelter()[5]+stacks(15))+'%   ·   天灾减伤 '+resist(data.base)+'%',
- '天灾累计损失 '+g.envLoss+' / '+g.envCap+'   ·   补给护盾 '+g.guard,'天灾最多扣除开波耐久上限的 16%，至少留 1 点']]
+ '天灾累计损失 '+g.envLoss+' / '+g.envCap,'天灾最多扣除开波耐久上限的 16%，至少留 1 点']]
  sections.forEach(([title,...lines],j)=>{
  let y=220+j*137
  box(54,y,432,126,3,'#252b28',ink,2)
@@ -2776,20 +2914,30 @@ function render(){buttons=[]
 if(mode==='arrival'){arrival();return}
 paintHorizon()
 if(mode==='home'||mode==='intel'&&intelBack==='home'||mode==='weather'&&wxBack==='home'||mode==='base'&&baseBack==='home'||mode==='evolved'&&celebration.prior==='home'||(mode==='range'||mode==='book'||mode==='pick')&&back==='home')home();else field()
+if(mode==='chiefEntry'){chiefScene();return}
 menus();if(time<until&&!treeOpen&&mode!=='range'){if(mode==='play')label(316,690,354,30,notice,gold,16);else label(270,88,443,45,notice,gold,17)}
 
 cv.style.cursor=buttons.some(inside)?'pointer':mode==='play'?'crosshair':'default'}
 function pointer(e){let r=cv.getBoundingClientRect();mx=(e.clientX-r.left)*540/r.width;my=(e.clientY-r.top)*960/r.height}
 cv.onpointermove=pointer;cv.onpointerdown=e=>{pointer(e);audio();let b=buttons.find(inside)
 if(b){beep(508);b.fn();render()}else if(mode==='play')tapEnemy()}
-window.onkeydown=e=>{if(e.repeat)return;audio();if(mode==='arrival'){if(['Space','Enter','Escape'].includes(e.code)){enterField();render()}return}
+window.onkeydown=e=>{if(e.repeat)return;audio();if(mode==='chiefEntry'){if(['Space','Enter','Escape'].includes(e.code)){finishChief();render()}return}if(mode==='arrival'){if(['Space','Enter','Escape'].includes(e.code)){enterField();render()}return}
 if(e.key==='Escape'){if(treeOpen)treeOpen=false;else if(mode==='pace')mode=paceBack;else if(mode==='loot')mode=lootBack;else if(mode==='intel')mode=intelBack;else if(mode==='weather')mode=wxBack;else if(mode==='base'){if(payment)payment=null;else mode=baseBack}else if(mode==='arm'||mode==='boost')mode='play';else if(mode==='play')mode='pause';else if(mode==='pause')mode='play';else if(mode==='range')mode='book';else if(['pick','book'].includes(mode))mode=back}render()}
 document.onvisibilitychange=()=>{if(document.hidden){if(mode==='play')mode='pause';music.pause()}else if(ac)audio()}
 let last=performance.now()
 function frame(now){let elapsed=(now-last)/1000,d=Math.min(.1,elapsed);last=now;time+=d
+if(mode==='chiefEntry'){
+ if(!document.hidden){
+  let old=g.introTime;g.introTime+=d
+  if(old<.74&&g.introTime>=.74)beep([89,362,134,193,275,515][g.chief.boss],.32,.05)
+  if(g.introTime>=chiefDuration)finishChief()
+ }
+ render();requestAnimationFrame(frame);return
+}
 if(mode==='arrival'){advanceArrival(d);render();requestAnimationFrame(frame);return}
 if(mode==='play'){
  g.air+=d;g.transition+=d
+ if(g.gifts.length)g.gifts=g.gifts.filter(v=>g.air-v.at<5.4)
  g.night=Math.max(0,Math.min(1,g.night+(current(5)?d/2:-d/1.65)))
  if(g.tail){g.tail.elapsed+=d;if(g.tail.elapsed>=1.1)g.tail=null}
 }
