@@ -1595,7 +1595,7 @@ function waveSize(w){return Math.min(17+3*w,72)}
 function wave(){
 resumable=false;until=0
 let w=data.w;mode='play';focus=null;fx=[]
-g={linkAt:{},rest:0,guard:0,envLoss:0,envCap:Math.floor(maxHp()*.16),...invasion(w,waveSize(w)),loot:Array(spoils.length).fill(0),down:0,missiles:[],rally:0,jam:0,service:5,quake:9,rock:7,shots:[],contacts:[],hp:maxHp(),wave:w,count:waveSize(w),spawn:0,m:[],clock:0,delay:.35,heal:8,cd:0,fire:Array(17).fill(0),aim:Array(17).fill(.4),hits:0,combo:0,tapped:-1,lastHit:-10,shake:0,...forecast(w),started:false,ends:0,pulse:0,hailAt:4}
+g={air:0,transition:0,previousSky:-1,night:0,linkAt:{},rest:0,guard:0,envLoss:0,envCap:Math.floor(maxHp()*.16),...invasion(w,waveSize(w)),loot:Array(spoils.length).fill(0),down:0,missiles:[],rally:0,jam:0,service:5,quake:9,rock:7,shots:[],contacts:[],hp:maxHp(),wave:w,count:waveSize(w),spawn:0,m:[],clock:0,delay:.35,heal:8,cd:0,fire:Array(17).fill(0),aim:Array(17).fill(.4),hits:0,combo:0,tapped:-1,lastHit:-10,shake:0,...forecast(w),started:false,ends:0,pulse:0,hailAt:4}
 }
 function pressure(w){return Math.max(0,w-5)}
 function bossScale(w){return Math.max(.59,1-.012*pressure(w))}
@@ -1850,6 +1850,14 @@ function mod(v,m){return (v%m+m)%m}
 function clouds(t,dark){
  for(let j=0;j<7;j++){let x=mod(79*j-t*9,780)-145,y=194+S(j*18)*54
  for(let a=0;a<6;a++)px(x+a*17,y-10*(a%3),135-12*a,12,dark?'#202c3444':'#f0ddba29')}}
+function soft(a){a=Math.min(1,Math.max(0,a));return a*a*(3-2*a)}
+function skyPass(front){
+ const u=g.transition,d=g.previousSky<0?1:2.4
+ const incoming=soft((u-(front ? .18:0))/(d*(front ? .86:1)))
+ const outgoing=1-soft(u/(d*(front ? .72:1)))
+ if(outgoing>0&&g.previousSky>=0){c.save();c.globalAlpha=outgoing;weatherLayer(g.previousSky,g.air,front);c.restore()}
+ if(incoming>0){c.save();c.globalAlpha=incoming;weatherLayer(g.sky,g.air,front);c.restore()}
+}
 function weatherLayer(k,t,front){
  if(k<0)return
  if(!front){
@@ -1876,6 +1884,58 @@ function weatherLayer(k,t,front){
  let f=d<0?'#e5b875a8':'#d1eece9c'
  line([x,y,x-d*(12+j%5*9),y+3],f,j%2+1);if(j%11===0)line([x-6*d,y-3,x,y,x-5*d,y+5],f,2);if(j%4===0)px(x,y,7,4,d<0?'#a26c39':'#879e74')}
  }}
+function parachute(age,left,top){
+ if(age<0)return
+ const flight=2.22,u=Math.min(1,age/flight),land=Math.max(0,age-flight)
+ const drift=(1-u)**1.3,tilt=.14*S(7*u+.6)*drift
+ const x=205+(74+35*S(7*u+.3))*drift
+ const bounce=land<.34?14*S(pi*land/.34):land<.52?4*S(pi*(land-.34)/.18):0
+ const start=mode==='weather'?399:208
+ const y=start+(563-start)*(u+.08*S(2*pi*u)/pi)-bounce
+ const fold=soft(land/.62),spread=.52+.48*soft(age/.34)
+ c.save();c.globalAlpha*=soft(left/.8)*soft(age/.22)
+ // The beacon lights up on the third kill, independently of the crate's flight.
+ let pulse=soft(age/.28)
+ c.save();c.globalAlpha*=pulse
+ for(let j=0;j<2;j++)o(53,top+38,52+j*6+2*S(age*3),77+j*5,null,'#fad47958',2)
+ c.globalAlpha*=soft((y-240)/310)
+ o(x,580,13+15*u,5,'#191b1999')
+ o(205,580,31+5*S(age*4),8,null,'#f2d38999',1.5)
+ c.restore()
+ if(fold<1){
+  at(x,y,1,tilt);c.globalAlpha*=1-fold
+  let cy=-91+fold*72,cx=fold*55-tilt*100
+  for(let j of [-1,1])for(let a of [14,40])line([cx+a*j*spread,cy+Math.floor(a*.53),j*16,-13],ink,1.6)
+  at(cx,cy,1,-tilt*1.6+fold*.55);c.scale(spread,1-fold*.77)
+  for(let j=-4;j<=4;j++)px(j*10-6,-10+j*j*1.5,12,21,ink)
+  for(let j=-4;j<=4;j++){
+   let h=j*j*1.5,w=10,dy=-8+h
+   px(j*w-5,dy,10,19,ink)
+   px(j*w-5,dy,10,18,j%2?'#ad5735':'#d6bc88')
+   px(j*w-5,dy,10,4,j%2?'#d68549':'#f5da9e')
+   px(j*w-4,dy+15,8,4,j%2?'#884124':'#a58c61')
+  }
+  end();end()
+ }
+ if(land>0&&land<.74){
+  c.save();c.globalAlpha*=1-soft(land/.74)
+  for(let j=0;j<18;j++){let a=land*(1+j%3*.32);px(205+(j%2?1:-1)*(16+46*a),576-(26+j%5*14)*a+95*a*a,4+j%5,3,j%3?'#c6a97e':'#ffdf8a')}
+  o(205,579,24+76*land,6+land*12,null,gold,2);c.restore()
+ }
+ let open=soft((land-.42)/.36)
+ at(x,y,1,tilt);glow(0,-5,48+20*open,'#ffe28488')
+ box(-21,-14,42,30,1,'#88633f',ink,3)
+ px(-18,-11,36,22,'#b1824d');px(-16,1,32,2,'#785136')
+ for(let j of [-15,12])px(j,-13,4,27,'#524b3c')
+ px(-4,-8,8,18,white);px(-9,-3,18,8,white)
+ at(-21,-14,1,-open*.62);box(0,-5,42,8,1,'#ba8a4c',ink,2);px(2,-4,38,2,'#f1cf80');end()
+ if(open>0){
+  c.globalAlpha*=open
+  glow(0,-18,48,'#ffdb78bb')
+  for(let j=0;j<14;j++){let v=mod(land*.72+j*.37,1);px((j*17%29-14)*(1+v)+S(j+land*4)*5,-15-78*v,3,3+3*S(v*pi),gold)}
+ }
+ end();c.restore()
+}
 function specialLayer(e,t,age,left,untilPulse,top){
  if(e<0||left<=0)return
  if(e===0){
@@ -1887,15 +1947,7 @@ function specialLayer(e,t,age,left,untilPulse,top){
  px(x+6*j-s+S(j*7+t*18)*4,y-6*j-s,s*2,s*2,j>10?'#8b453090':j>5?'#df6f32cc':'#ffbb60')}
  glow(x,y,55,'#ff9325d0');px(x-11,y-10,23,22,'#4f3831');px(x-8,y-13,13,7,'#79543b');px(x-10,y+5,9,5,'#fa7340')
  }return}
- if(e===1){
- if(age< -3)return
- let x=205+18*S(t*2),y=age<0?140+(age+3)*141:563
- if(age<0){for(let j=-4;j<=4;j++)px(x+j*10-5,y-84+j*j*1.8,11,14,j%2?'#c78044':'#e7cfa2')
- for(let j of [-1,1])line([x+41*j,y-49,x+j*16,y-18],ink,2)}
- else{x=205;for(let j=0;j<12;j++)px(x-24+j*41%52,561-mod(t*65+j*16,90),3,6,gold)}
- glow(x,y,78,'#ffe284a8');box(x-20,y-17,40,31,3,'#977245',ink,3);px(x-17,y-12,34,3,gold);px(x-3,y-9,6,20,white);px(x-10,y-3,20,6,white)
- if(age>=0){for(let j=0;j<3;j++)o(53,top+38,49+j*7,76+4*j,null,'#fad47958',2)}
- return}
+ if(e===1){parachute(age,left,top);return}
  if(age<0)return
  if(e===2){
  let y=692-75*Math.min(1,age*1.4,left*1.8)
@@ -1910,8 +1962,15 @@ function specialLayer(e,t,age,left,untilPulse,top){
  for(let j=0;j<17;j++){let x=j*99%520,y=210+mod(j*153+t*34,347);px(x,y,4,9,'#b6dbe0aa');px(x+1,y-4,2,5,white)}
  }}
 let wxBack='home',selectedWeather=0,wxTime=0
-function openWeather(n){wxBack=mode;mode='weather';until=0;selectWeather(n)}
-function selectWeather(n){selectedWeather=n;wxTime=time}
+let wxStill=null
+function openWeather(n){wxBack=mode;mode='weather';until=0;wxStill=null;selectedWeather=n;wxTime=time}
+function selectWeather(n){
+ if(n===selectedWeather)return
+ wxStill??=document.createElement('canvas')
+ wxStill.width=932;wxStill.height=524
+ wxStill.getContext('2d').drawImage(cv,74,336,932,524,0,0,932,524)
+ selectedWeather=n;wxTime=time
+}
 function weatherMenu(){
  buttons=[];box(0,0,540,960,0,'#131612ed');box(12,18,516,923,4,'#292e2a','#817960',2)
  let n=selectedWeather,r=records[n],owner=r[3],ok=hasLink(owner),report=wxBack==='home'?forecast(data.w):g
@@ -1919,15 +1978,16 @@ function weatherMenu(){
  txt('第 '+data.w+' 波预报',424,58,17,gold)
  button(149,116,218,51,'天气 · '+weather[report.sky][0],()=>selectWeather(report.sky),navy,18)
  button(391,116,218,51,'事件 · '+incidents[report.event][0],()=>selectWeather(report.event+7),navy,18)
- let dt=time-wxTime,age=n===7?mod(dt+2,3.55)-2.7:n===8?mod(dt+2.42,7)-3:mod(dt+1,7)
+ let dt=time-wxTime,age=n===7?mod(dt+2,3.55)-2.7:n===8?mod(dt,5.8):mod(dt+1,7)
  at(37,168,.862);c.beginPath();c.rect(0,0,540,304);c.clip();c.translate(0,-396)
  c.drawImage(bg,0,0,540,960)
  if(n<7)weatherLayer(n,dt,false);if(n===12)moon(dt,465)
  base();equipped(...positions()[0],0,.24)
  for(let j=0;j<4;j++)zombie(239+j*86-18*S(dt*.8),594+j%2*54,.63,n===12&&j===1&&data.seen[6]?6:data.seen[j]?j:0,time+j)
  if(n<7)weatherLayer(n,dt,true)
- else{specialLayer(n-7,dt,age,10,-age,positions()[0][1]);if(n===7&&age>=0){glow(57,positions()[0][1],74,'#f88730b8');for(let k=0;k<12;k++)px(48+S(k*7)*age*78,positions()[0][1]-age*124*C(k),6,6,gold)}}
+ else{specialLayer(n-7,dt,age,n===8?5.8-age:10,-age,positions()[0][1]);if(n===7&&age>=0){glow(57,positions()[0][1],74,'#f88730b8');for(let k=0;k<12;k++)px(48+S(k*7)*age*78,positions()[0][1]-age*124*C(k),6,6,gold)}}
  end()
+ if(wxStill&&dt<.52){c.save();c.globalAlpha=1-soft(dt/.52);c.drawImage(wxStill,37,168,466,262);c.restore()}
  txt(r[0]+'   /   '+(n<7?'全波生效':'特殊事件'),270,463,23,gold)
  txt(r[1],270,501,r[1].length>25?15:17,white)
  box(38,529,464,96,3,'#191e1b','#5c6153',1)
@@ -1942,8 +2002,10 @@ function weatherMenu(){
  button(270,885,254,56,wxBack==='play'?'继续值守':'返回',()=>mode=wxBack,gold,20)}
 function startNextWave(){
  if(mode!=='play'||!(g.rest>0))return
+ let {air,sky,night,tail}=g
  data.w=g.wave+1
  wave()
+ Object.assign(g,{air,previousSky:sky,night,tail})
  // Ignore a second tap where the countdown button changes into the weather control.
  g.weatherReady=time+.45
 }
@@ -1960,7 +2022,11 @@ function liveWeather(){
  }
  let e=g.event,s=g.sky,t=g.clock,r=incidents[e],a=weather[s],active=current(e),link=hasLink(r[3])
  let ahead=g.started?g.pulse-t:e===1?(3-g.down)*.9:eta(e)-t
- specialLayer(e,t,g.started?t-g.began:t-eta(e),g.started?g.ends-t:Infinity,ahead,positions()[0][1])
+ if(e!==1||g.started){
+  c.save();if(e===3||e===4)c.globalAlpha*=g.started?soft((t-g.began)/1.3):0
+  specialLayer(e,t,g.started?t-g.began:t-eta(e),g.started?g.ends-t:Infinity,ahead,positions()[0][1])
+  c.restore()
+ }
  let note=link?['小鸡 · 减伤 60%','雪兔 · 延长 3 秒','大象 · 地震疏洪','野鸭 · 推迟 8 秒','河马 · 免疫','双持照明'][e]:r[4]
  if(e===3&&active)note=data.n[11]?'维修正常':'维修 −40%'
  if(e===4&&active&&!link&&data.base>=3)note='维修 7 秒'
@@ -2338,7 +2404,7 @@ if(data.n[i]&&pos[i]&&g.fire[i]<=0&&!(g.jam>0&&isGun(i))){let arr=g.m.filter(m=>
 if(focus&&arr.includes(focus)){arr.splice(arr.indexOf(focus),1);arr.unshift(focus)}
 if(arr.length)shoot(i,pos[i],arr)}}
 g.m=g.m.filter(m=>m.hp>0)
-if(!g.m.length&&!g.missiles.length&&g.spawn===g.count){data.tickets++;g.rest=13;g.combo=0;focus=null;g.shots=[];g.contacts=[];g.ends=g.clock;g.rally=g.jam=0;until=0}
+if(!g.m.length&&!g.missiles.length&&g.spawn===g.count){data.tickets++;if(g.started&&g.clock<g.ends&&g.event>=1&&g.event<=4)g.tail={e:g.event,age:g.clock-g.began,left:g.ends-g.clock,elapsed:0};g.rest=13;g.combo=0;focus=null;g.shots=[];g.contacts=[];g.ends=g.clock;g.rally=g.jam=0;until=0}
 }
 /* UI */
 
@@ -2374,7 +2440,8 @@ if(p.k===5){
 if(p.k===4)o(0,0,p.a*a,p.a*a,p.col+'55',p.col,6)
 end()}}
 function field(){
-weatherLayer(g.sky,g.clock,false);if(current(5))moon(g.clock)
+skyPass(false)
+ if(g.night>0){c.save();c.globalAlpha=soft(g.night);moon(g.air);c.restore()}
 at(Math.round(g.shake*20*S(time*120)),Math.round(g.shake*14*C(time*97)));base();let pos=positions()
 for(let i of [3,4,0,1,2,9,10,11])if(data.n[i]){
 let [x,y,z]=pos[i],w=data.gear[i],active=w??i,kick=g.fire[active]>period[active]*.72?1:0
@@ -2396,7 +2463,9 @@ if(m.shield>0)bar(m.x-23,y-9,46,9,Math.min(1,m.shield/(m.max*.6)),sky)
 if(m.hp<m.max&&m.k!==4)bar(m.x-23,y,46,10,m.hp/m.max,m.slow>0?sky:pink)
 if(m.stun>0)star(m.x+10,y-6,6,gold);if(m===focus)star(m.x,y-11,10,gold,ink)}
 drawHostiles();for(let q of g.shots)showShot(q);for(let q of g.contacts)showShot(q);particles();end()
-weatherLayer(g.sky,g.clock,true);liveWeather()
+skyPass(true)
+ if(g.tail){let {e,elapsed,age,left}=g.tail;c.save();c.globalAlpha=1-soft(elapsed/1.1);specialLayer(e,g.air,age+elapsed,left-elapsed,0,positions()[0][1]);c.restore()}
+ liveWeather()
 let freshKind=g.pool.at(-1)
 if(!g.rest&&freshKind>=7&&data.seen[freshKind]&&g.clock<4&&debut[freshKind]===g.wave&&!g.m.some(m=>m.k===4)){
  label(270,346,456,68,'',white)
@@ -2571,6 +2640,11 @@ if(e.key==='Escape'){if(treeOpen)treeOpen=false;else if(mode==='pace')mode=paceB
 document.onvisibilitychange=()=>{if(document.hidden){if(mode==='play')mode='pause';music.pause()}else if(ac)audio()}
 let last=performance.now()
 function frame(now){let elapsed=(now-last)/1000,d=Math.min(.1,elapsed);last=now;time+=d
+if(mode==='play'){
+ g.air+=d;g.transition+=d
+ g.night=Math.max(0,Math.min(1,g.night+(current(5)?d/2:-d/1.65)))
+ if(g.tail){g.tail.elapsed+=d;if(g.tail.elapsed>=1.1)g.tail=null}
+}
 if(mode==='play'&&g.rest>0){
  if(elapsed>=g.rest)startNextWave()
  else g.rest-=elapsed
