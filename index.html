@@ -2000,17 +2000,47 @@ function weatherMenu(){
  txt(n<7?'天气持续整波':rules[n-7],270,819,15,mint)
  txt('天灾减伤 '+resist(data.base)+'%   /   本波损失上限 '+(wxBack==='home'?Math.floor(maxHp()*.16):g.envCap)+' 点   /   至少保留 1 点耐久',270,846,14,white)
  button(270,885,254,56,wxBack==='play'?'继续值守':'返回',()=>mode=wxBack,gold,20)}
+const quietMotion=matchMedia('(prefers-reduced-motion: reduce)')
+// Only retain the top strip, never the battlefield or a menu.
+const oldHeader=document.createElement('canvas')
+oldHeader.width=cv.width;oldHeader.height=508
+function rememberHeader(){
+ const ctx=oldHeader.getContext('2d')
+ ctx.drawImage(cv,0,0,cv.width,508,0,0,cv.width,508)
+ return g.air
+}
+function blendHeader(){
+ if(g.headerAt==null)return
+ const u=soft((g.air-g.headerAt)/.42)
+ if(u>=1){g.headerAt=null;return}
+ // Reveal changed values with a wipe so old and new digits never overlap.
+ const edge=quietMotion.matches?540:Math.round(540*soft((g.air-g.headerAt)/.32))
+ if(edge<540)c.drawImage(oldHeader,edge*2,0,(540-edge)*2,360,edge,0,540-edge,180)
+ let fade=soft((g.air-g.headerAt)/.21)
+ if(fade<1){
+  c.save();c.globalAlpha=1-fade
+  c.beginPath();c.rect(0,180,540,74);c.clip()
+  c.drawImage(oldHeader,0,360,1080,148,0,180-(quietMotion.matches?0:10*fade),540,74)
+  c.restore()
+ }
+}
 function startNextWave(){
  if(mode!=='play'||!(g.rest>0))return
- let {air,sky,night,tail}=g
+ let {air,sky,night,tail,aim,shake}=g
+ let headerAt=rememberHeader(),lastZone=chapter()%4,drifting=fx
  data.w=g.wave+1
  wave()
- Object.assign(g,{air,previousSky:sky,night,tail})
+ Object.assign(g,{air,previousSky:sky,night,tail,aim,shake,headerAt,lastZone})
+ fx=drifting
  // Ignore a second tap where the countdown button changes into the weather control.
- g.weatherReady=time+.45
+ g.weatherReady=g.air+.45
 }
 function liveWeather(){
  if(g.rest>0){
+  c.save()
+  let show=soft((13-g.rest-.18)/.24)
+  c.globalAlpha*=show
+  if(!quietMotion.matches)c.translate(0,9*(1-show))
   let sec=Math.ceil(g.rest),w=g.wave+1,report=forecast(w)
   box(15,182,510,68,4,'#151a18ee','#88836a',2)
   txt('第 '+w+' 波  ·  '+waveSize(w)+' 只',123,200,18,white)
@@ -2018,7 +2048,7 @@ function liveWeather(){
   px(222,194,1,38,'#696b61')
   txt(sec+' 秒',287,214,25,sec<=3?'#ff9568':gold)
   button(433,211,150,43,'提前开战  ›',startNextWave,gold,19)
-  px(20,243,500*g.rest/13,3,gold);return
+  px(20,243,500*g.rest/13,3,gold);c.restore();return
  }
  let e=g.event,s=g.sky,t=g.clock,r=incidents[e],a=weather[s],active=current(e),link=hasLink(r[3])
  let ahead=g.started?g.pulse-t:e===1?(3-g.down)*.9:eta(e)-t
@@ -2037,12 +2067,17 @@ function liveWeather(){
  let friendly=link&&!(e===3&&active)
  if(g.started&&!active)note=g.guard?'护盾 '+g.guard:g.drained?'大象 · 地震疏洪':'效果已结束'
  let weatherNote=hasLink(a[3])?['小川 · 双持增强','河马 · 攻速 +10%','野鸭 · 免疫','阿遥 · 射程恢复','陆龟 · 落冰 −2','雪兔 · 免疫','小川 · 双持加速'][s]:a[4]
+ c.save()
+ if(g.previousSky>=0){
+  let show=soft((g.transition-.18)/.26);c.globalAlpha*=show
+  if(!quietMotion.matches)c.translate(0,11*(1-show))
+ }
  box(15,182,510,48,4,'#151a18e8','#6f6b57',1.5)
  txt(weatherNote,114,206,16,hasLink(a[3])?gold:white)
  px(208,191,1,30,'#6e7061')
  txt(r[0]+' '+timeInfo(),302,206,16,friendly?gold:'#f4ac7f')
- txt(note,452,206,14,white)
- if(!(time<g.weatherReady))buttons.push({x:371,y:206,w:313,h:48,fn:()=>openWeather(e+7)},{x:110,y:206,w:192,h:48,fn:()=>openWeather(s)})
+ txt(note,452,206,14,white);c.restore()
+ if(!(g.air<g.weatherReady))buttons.push({x:371,y:206,w:313,h:48,fn:()=>openWeather(e+7)},{x:110,y:206,w:192,h:48,fn:()=>openWeather(s)})
 }
 
 function synergy(i,owner,ev,arr,x,y){
@@ -2405,7 +2440,7 @@ if(data.n[i]&&pos[i]&&g.fire[i]<=0&&!(g.jam>0&&isGun(i))){let arr=g.m.filter(m=>
 if(focus&&arr.includes(focus)){arr.splice(arr.indexOf(focus),1);arr.unshift(focus)}
 if(arr.length)shoot(i,pos[i],arr)}}
 g.m=g.m.filter(m=>m.hp>0)
-if(!g.m.length&&!g.missiles.length&&g.spawn===g.count){data.tickets++;if(g.started&&g.clock<g.ends&&g.event>=1&&g.event<=4)g.tail={e:g.event,age:g.clock-g.began,left:g.ends-g.clock,elapsed:0};g.rest=13;g.combo=0;focus=null;g.shots=[];g.contacts=[];g.ends=g.clock;g.rally=g.jam=0;until=0}
+if(!g.m.length&&!g.missiles.length&&g.spawn===g.count){data.tickets++;if(g.started&&g.clock<g.ends&&g.event>=1&&g.event<=4)g.tail={e:g.event,age:g.clock-g.began,left:g.ends-g.clock,elapsed:0};g.headerAt=rememberHeader();g.rest=13;g.combo=0;focus=null;g.shots=[];g.contacts=[];g.ends=g.clock;g.rally=g.jam=0;until=0}
 }
 /* UI */
 
@@ -2440,9 +2475,32 @@ if(p.k===5){
  end()}
 if(p.k===4)o(0,0,p.a*a,p.a*a,p.col+'55',p.col,6)
 end()}}
+function passingWind(){
+ if(g.previousSky<0||g.rest||g.transition>=2.15||quietMotion.matches)return
+ let t=g.transition,wind=g.sky===6?1:-1
+ let wet=[1,4,5].includes(g.sky),light=wet?'#c5d3ce':'#d8bf8a'
+ let a=soft(t/.46)*(1-soft((t-1.12)/1.03))
+ c.save();c.globalAlpha=.16*a
+ // Long low eddies behind the defenders, followed by skips of loose grit.
+ for(let i=0;i<7;i++){
+  let x=270+wind*((t-1.04)*(360+i*21)+(i%4-1.5)*96)
+  let y=552+12*i+7*S(i*19+t*5)
+  glow(x,y,71+(i%3)*21,light+'b5')
+  for(let j=0;j<5;j++)px(x-65+j*13,y+j*4,109-j*15,4,light+'75')
+ }
+ c.globalAlpha=a*.75
+ for(let j=0;j<37;j++){
+  let r=mod(j*73+t*(248+37*(j%6)),806)-130,x=wind===1?r:540-r
+  let y=451+j*53%203+11*S(t*5+j)
+  px(x,y,3+j%6,2,j%3?light:'#62594a')
+  if(j%4===0)px(x+wind*6,y-1,14+j%11,1,light+'90')
+ }
+ c.restore()
+}
 function field(){
 skyPass(false)
  if(g.night>0){c.save();c.globalAlpha=soft(g.night);moon(g.air);c.restore()}
+passingWind()
 at(Math.round(g.shake*20*S(time*120)),Math.round(g.shake*14*C(time*97)));base();let pos=positions()
 for(let i of [3,4,0,1,2,9,10,11])if(data.n[i]){
 let [x,y,z]=pos[i],w=data.gear[i],active=w??i,kick=g.fire[active]>period[active]*.72?1:0
@@ -2466,7 +2524,7 @@ if(m.stun>0)star(m.x+10,y-6,6,gold);if(m===focus)star(m.x,y-11,10,gold,ink)}
 drawHostiles();for(let q of g.shots)showShot(q);for(let q of g.contacts)showShot(q);particles();end()
 skyPass(true)
  if(g.tail){let {e,elapsed,age,left}=g.tail;c.save();c.globalAlpha=1-soft(elapsed/1.1);specialLayer(e,g.air,age+elapsed,left-elapsed,0,positions()[0][1]);c.restore()}
- battleControls()}
+ battleControls();blendHeader()}
 function battleControls(){
  liveWeather()
 let freshKind=g.pool.at(-1)
@@ -2626,11 +2684,23 @@ if(mode==='loss'){
  button(270,536,300,63,'从第 1 波重新开始',()=>{resetRun();beginWatch()},gold,22)
  button(270,629,212,49,'返回首页',resetRun,navy,18)}
 }
-function paintHorizon(){c.drawImage(bg,0,0,540,960)
-let zone=chapter()%4
+function zoneLight(zone,opacity){
+ if(!zone||opacity<=0)return
+ c.save();c.globalAlpha*=opacity
 if(zone)box(0,0,540,960,0,['','#99928311','#8f5d331f','#343c3b25'][zone])
 if(zone===1)for(let j=0;j<7;j++)glow(((time*31+j*197)%860)-150,401+j*28,156,'#c9c6b535')
-for(let i=0;i<29;i++){let x=260+295*S(i*43+time*.13),y=450+185*S(i*3+time*.42);px(x,y,3,1,'#f4e2b256')}
+ c.restore()
+}
+function paintHorizon(){
+ const moving=g&&g.previousSky>=0&&g.transition<2.4&&!g.rest
+ const t=moving?g.transition:2.4,fade=soft(t/2.4)
+ // Drift across the skyline only. The playable field retains its exact hit positions.
+ const drift=quietMotion.matches?0:soft(t/.92)*(1-soft((t-.92)/1.48))
+ c.drawImage(bg,-378*drift*.049,-524*drift*.049,540*(1+.049*drift),960*(1+.049*drift))
+ const zone=chapter()%4
+ if(moving&&g.lastZone!==zone){zoneLight(g.lastZone,1-fade);zoneLight(zone,fade)}
+ else zoneLight(zone,1)
+ for(let i=0;i<29;i++){let x=260+295*S(i*43+time*.13),y=450+185*S(i*3+time*.42);px(x,y,3,1,'#f4e2b256')}
 }
 const arrivalDuration=3.15
 function beginWatch(){
@@ -2725,7 +2795,14 @@ if(mode==='play'){
 }
 if(mode==='play'&&g.rest>0){
  if(elapsed>=g.rest)startNextWave()
- else g.rest-=elapsed
+ else {
+  g.rest-=elapsed
+  g.shake=Math.max(0,g.shake-d)
+  for(let i=0;i<g.fire.length;i++){
+   g.fire[i]=Math.max(0,g.fire[i]-d)
+   g.aim[i]+=(.4-g.aim[i])*(1-Math.exp(-d*3))
+  }
+ }
 }else for(let i=0,n=Math.ceil(d*data.speed*60);i<n;i++)step(d*data.speed/n)
 if(mode==='play')fx=fx.filter(p=>(p.l-=d)>0);render();requestAnimationFrame(frame)}
 requestAnimationFrame(frame)
