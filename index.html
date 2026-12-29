@@ -1,5 +1,5 @@
 <!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1,viewport-fit=contain"><title>余烬哨站</title>
-<style>*{margin:0}body{background:radial-gradient(ellipse,#353631,#0e1010);display:grid;place-items:center;height:100vh;height:100dvh;overflow:hidden}canvas{display:block;width:min(100vw,56.25vh);width:min(100vw,56.25dvh);aspect-ratio:9/16;touch-action:none;user-select:none;box-shadow:0 0 90px #03081a88}</style>
+<style>*{margin:0}body{background:radial-gradient(ellipse,#353631,#0e1010);display:grid;place-items:center;height:100vh;height:100dvh;overflow:hidden}canvas{display:block;width:min(100vw,56.25vh);width:min(100vw,56.25dvh);aspect-ratio:9/16;touch-action:none;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;box-shadow:0 0 90px #03081a88}</style>
 <canvas aria-label="余烬哨站，竖屏像素守家游戏" width="1080" height="1920"></canvas><script>
 const cv=document.querySelector('canvas');let c=cv.getContext('2d');const pi=Math.PI,S=Math.sin,C=Math.cos,R=Math.random,ink='#191c1b',white='#e1dbcc',green='#368050',gold='#c8a259',orange='#bc6538'
 c.scale(2,2);c.lineJoin=c.lineCap='round'
@@ -2919,7 +2919,14 @@ menus();if(time<until&&!treeOpen&&mode!=='range'){if(mode==='play')label(316,690
 
 cv.style.cursor=buttons.some(inside)?'pointer':mode==='play'?'crosshair':'default'}
 function pointer(e){let r=cv.getBoundingClientRect();mx=(e.clientX-r.left)*540/r.width;my=(e.clientY-r.top)*960/r.height}
-cv.onpointermove=pointer;cv.onpointerdown=e=>{pointer(e);audio();let b=buttons.find(inside)
+// The canvas draws its own button feedback. Suppress synthesized mouse input after a touch.
+cv.onpointermove=pointer
+cv.onpointerup=cv.onpointercancel=cv.onpointerleave=e=>{
+ if(e.pointerType==='touch'||e.type!=='pointerup')mx=my=-1000
+}
+cv.onpointerdown=e=>{
+ if(e.pointerType==='touch'&&e.cancelable)e.preventDefault()
+ pointer(e);audio();let b=buttons.find(inside)
 if(b){beep(508);b.fn();render()}else if(mode==='play')tapEnemy()}
 window.onkeydown=e=>{if(e.repeat)return;audio();if(mode==='chiefEntry'){if(['Space','Enter','Escape'].includes(e.code)){finishChief();render()}return}if(mode==='arrival'){if(['Space','Enter','Escape'].includes(e.code)){enterField();render()}return}
 if(e.key==='Escape'){if(treeOpen)treeOpen=false;else if(mode==='pace')mode=paceBack;else if(mode==='loot')mode=lootBack;else if(mode==='intel')mode=intelBack;else if(mode==='weather')mode=wxBack;else if(mode==='base'){if(payment)payment=null;else mode=baseBack}else if(mode==='arm'||mode==='boost')mode='play';else if(mode==='play')mode='pause';else if(mode==='pause')mode='play';else if(mode==='range')mode='book';else if(['pick','book'].includes(mode))mode=back}render()}
